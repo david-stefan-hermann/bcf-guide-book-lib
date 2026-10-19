@@ -229,6 +229,10 @@ public class GuideBookScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
+        if (minecraft.options.keyInventory.matches(event)) {
+            onClose();
+            return true;
+        }
         switch (event.input()) {
             case InputConstants.KEY_LEFT, InputConstants.KEY_PAGEUP -> turnTo(page - 1);
             case InputConstants.KEY_RIGHT, InputConstants.KEY_PAGEDOWN -> turnTo(page + 1);
