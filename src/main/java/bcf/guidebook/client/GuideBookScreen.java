@@ -8,11 +8,11 @@ import bcf.guidebook.Section;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
@@ -215,7 +215,7 @@ public class GuideBookScreen extends Screen {
     public void turnTo(int target) {
         int clamped = Math.clamp(target, 0, pages.size() - 1);
         if (clamped != page) {
-            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 1.0f));
+            minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN));
         }
         page = clamped;
         LAST_PAGE.put(book.modId(), page);
@@ -257,10 +257,10 @@ public class GuideBookScreen extends Screen {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        super.extractBackground(graphics, mouseX, mouseY, partialTick);
+    public void extractBackground(GuiGraphicsExtractor graphics) {
+        super.extractBackground(graphics);
         if (theme.texture() != null) {
-            graphics.blit(RenderPipelines.GUI_TEXTURED, theme.texture(), left, top, 0, 0, PANEL_W, PANEL_H, PANEL_W,
+            graphics.blit(GuiPipeline.TEXTURED, theme.texture(), left, top, 0, 0, PANEL_W, PANEL_H, PANEL_W,
                     PANEL_H);
             return;
         }
@@ -272,9 +272,9 @@ public class GuideBookScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
-        this.mouseX = mouseX;
-        this.mouseY = mouseY;
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        mouseX = graphics.mouseX();
+        mouseY = graphics.mouseY();
         hovered = ItemStack.EMPTY;
         Page current = pages.get(page);
         Chapter chapter = chapters.get(current.chapter());
@@ -317,7 +317,7 @@ public class GuideBookScreen extends Screen {
                             graphics.fill(px, cursorY, px + size, cursorY + size, theme.pageEdge());
                             graphics.fill(px + 1, cursorY + 1, px + size - 1, cursorY + size - 1, theme.page());
                         }
-                        graphics.blit(RenderPipelines.GUI_TEXTURED, pictures.textures().get(i), px, cursorY, 0, 0, size,
+                        graphics.blit(GuiPipeline.TEXTURED, pictures.textures().get(i), px, cursorY, 0, 0, size,
                                 size, texture, texture, texture, texture);
                     }
                 }
@@ -328,7 +328,7 @@ public class GuideBookScreen extends Screen {
         }
         graphics.centeredText(font, BookStyle.styled(Component.literal((page + 1) + " / " + pages.size())),
                 left + PANEL_W / 2, top + PANEL_H - FOOTER_H + 7, theme.pageNumber());
-        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+        super.extractRenderState(graphics);
         if (!hovered.isEmpty()) {
             graphics.setTooltipForNextFrame(font, hovered, mouseX, mouseY);
         }
@@ -404,11 +404,11 @@ public class GuideBookScreen extends Screen {
         }
 
         @Override
-        protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        protected void extractContents(GuiGraphicsExtractor graphics) {
             int x0 = getX(), y0 = getY(), x1 = x0 + getWidth(), y1 = y0 + getHeight();
             graphics.fill(x0, y0, x1, y1, theme.buttonEdge());
             graphics.fill(x0 + 1, y0 + 1, x1 - 1, y1 - 1, !active ? theme.buttonOff()
-                    : isHoveredOrFocused() ? theme.buttonHover() : theme.button());
+                    : isHighlighted() ? theme.buttonHover() : theme.button());
             if (active) {
                 graphics.fill(x0 + 1, y0 + 1, x1 - 1, y0 + 2, theme.buttonLight());
             }
@@ -435,12 +435,12 @@ public class GuideBookScreen extends Screen {
         }
 
         @Override
-        protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        protected void extractContents(GuiGraphicsExtractor graphics) {
             boolean open = pages.get(page).chapter() == chapter;
             int x0 = getX(), y0 = getY(), x1 = x0 + getWidth(), y1 = y0 + getHeight();
             graphics.fill(x0, y0, x1, y1, theme.border());
             graphics.fill(x0 + (open && right ? 0 : 1), y0 + 1, x1 - (open && !right ? 0 : 1), y1 - 1,
-                    open ? theme.panel() : isHoveredOrFocused() ? theme.tabHover() : theme.tab());
+                    open ? theme.panel() : isHighlighted() ? theme.tabHover() : theme.tab());
             graphics.fill(x0 + 1, y0 + 1, x1 - 1, y0 + 2, theme.light());
             graphics.item(chapters.get(chapter).icon(), x0 + 5, y0 + 4);
         }
